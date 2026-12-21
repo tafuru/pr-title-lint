@@ -1,0 +1,32 @@
+name: PR Title Lint
+description: Check pull request titles against Conventional Commits and explain violations.
+inputs:
+  types:
+    description: Allowed lowercase types, one per line.
+  scopes:
+    description: Allowed scopes, one per line. Empty allows any valid scope.
+  require-scope:
+    description: Require a scope on every title.
+    default: 'false'
+  description-case:
+    description: Initial letter policy (lowercase, uppercase, or any).
+    default: lowercase
+  allow-trailing-period:
+    description: Allow descriptions ending in a period.
+    default: 'false'
+  max-length:
+    description: Maximum title length in Unicode code points.
+    default: '72'
+  forbidden-patterns:
+    description: Additional RE2 patterns for the description, one per line.
+  ignored-authors:
+    description: Exact PR author logins to skip, one per line.
+  comment:
+    description: Post and clean up PR title warnings.
+    default: 'true'
+  github-token:
+    description: Use the built-in token for comments. Custom tokens support read-only checks.
+    default: ${{ github.token }}
+runs:
+  using: node24
+  main: dist/index.cjs
