@@ -71,7 +71,7 @@ test("execute the packaged action against a paginated API", async (t) => {
 	});
 	const addr = server.address();
 	assert.ok(addr && typeof addr !== "string");
-	const execute = (inputs = {}) =>
+	const invoke = (inputs = {}) =>
 		promisify(execFile)(process.execPath, ["dist/index.cjs"], {
 			env: {
 				GITHUB_EVENT_PATH: event,
@@ -82,22 +82,16 @@ test("execute the packaged action against a paginated API", async (t) => {
 				...inputs,
 			},
 		});
-	const readOnly = {
-		GITHUB_EVENT_NAME: "pull_request",
-		INPUT_COMMENT: "false",
-	};
+	const execute = (inputs = {}) => invoke({ INPUT_COMMENT: "true", ...inputs });
 	await assert.rejects(
 		execute({ "INPUT_GITHUB-TOKEN": "marker-abc\nextra" }),
 		(e: Error & { stdout: string; stderr: string }) =>
 			e.stderr.includes("Invalid github-token") &&
 			!/marker-abc/.test(e.stdout + e.stderr),
 	);
-	await execute(readOnly);
+	await invoke();
 	assert.deepEqual(calls, ["GET /pulls/42"]);
-	await assert.rejects(
-		execute({ "INPUT_MAX-LENGTH": "5", ...readOnly }),
-		/exceeds 5/,
-	);
+	await assert.rejects(invoke({ "INPUT_MAX-LENGTH": "5" }), /exceeds 5/);
 	assert.deepEqual(calls, ["GET /pulls/42", "GET /pulls/42"]);
 	title = "fix: Bad @alice";
 	await assert.rejects(execute(), /lowercase/);
@@ -182,6 +176,7 @@ test("permission fallback preserves title checks and summaries", async (t) => {
 	assert.ok(addr && typeof addr !== "string");
 	const { port } = addr;
 	async function execute(inputs = {}) {
+		const commentInputs = { INPUT_COMMENT: "true", ...inputs };
 		await writeFile(summary, "");
 		return promisify(execFile)(process.execPath, ["dist/index.cjs"], {
 			env: {
@@ -191,7 +186,7 @@ test("permission fallback preserves title checks and summaries", async (t) => {
 				GITHUB_API_URL: `http://127.0.0.1:${port}`,
 				GITHUB_STEP_SUMMARY: summary,
 				"INPUT_GITHUB-TOKEN": "fake-value",
-				...inputs,
+				...commentInputs,
 			},
 		});
 	}

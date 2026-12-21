@@ -22,10 +22,10 @@ inputs:
   ignored-authors:
     description: Exact PR author logins to skip, one per line.
   comment:
-    description: Manage PR title validation comments.
-    default: 'true'
+    description: Opt in to posting and managing PR title comments.
+    default: 'false'
   comment-on-success:
-    description: Post a success comment always, on-recovery, or never.
+    description: When comments are enabled, choose always, on-recovery, or never.
     default: always
   github-token:
     description: Use the built-in token for comments. Custom tokens support read-only checks.

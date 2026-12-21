@@ -51,7 +51,7 @@ export function config(input: Record<string, string | undefined>) {
 		max: Number(limit),
 		scopeRequired: flag("require-scope"),
 		period: flag("allow-trailing-period"),
-		comment: flag("comment", true),
+		comment: flag("comment"),
 		commentOnSuccess,
 		ignored: list("ignored-authors"),
 	};
