@@ -37,6 +37,11 @@ jobs:
           comment: 'false'
 ```
 
+Once a [release](https://github.com/tafuru/pr-title-lint/releases) is available,
+we recommend using its full tag (for example, `@v1.0.0`) in place of the SHA.
+Use a major tag such as `@v1` to follow compatible releases automatically
+unless a workflow lockfile pins the action. See the [release policy](docs/releases.md).
+
 When upgrading from the two-job setup, replace the entire workflow. Remove the
 `pull_request_target` trigger and the separate feedback job. This version only
 accepts `pull_request` events. If you previously relied on automatic comments,
