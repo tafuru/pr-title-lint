@@ -1257,9 +1257,9 @@ var Matcher = class Matcher2 {
   */
   getNamedGroups() {
     if (!this.hasMatch) throw new RE2JSGroupException("perhaps no match attempted");
-    const result = /* @__PURE__ */ Object.create(null);
-    for (const name of Object.keys(this.namedGroups)) result[name] = this.group(name);
-    return result;
+    const result2 = /* @__PURE__ */ Object.create(null);
+    for (const name of Object.keys(this.namedGroups)) result2[name] = this.group(name);
+    return result2;
   }
   /**
   * Returns the number of subgroups in this pattern.
@@ -1593,12 +1593,12 @@ var Matcher = class Matcher2 {
   * @private
   */
   matchArray() {
-    const result = [this.group(0)];
+    const result2 = [this.group(0)];
     for (let i = 1; i <= this.patternGroupCount; i++) {
       const group = this.group(i);
-      result.push(group === null ? void 0 : group);
+      result2.push(group === null ? void 0 : group);
     }
-    return result;
+    return result2;
   }
   /**
   * The named groups, as the groups property of a JS RegExpExecArray: an object without a
@@ -1609,9 +1609,9 @@ var Matcher = class Matcher2 {
   */
   namedGroupsObject() {
     if (!this.hasNamedGroups) return;
-    const result = this.getNamedGroups();
-    for (const name in result) if (result[name] === null) result[name] = void 0;
-    return result;
+    const result2 = this.getNamedGroups();
+    for (const name in result2) if (result2[name] === null) result2[name] = void 0;
+    return result2;
   }
 };
 var Inst = class Inst2 {
@@ -2649,9 +2649,9 @@ var Backtracker = class Backtracker2 {
       bitStatePool.push(b);
       return null;
     }
-    const result = ncap === 0 ? [] : Utils.toArray(b.matchcap.subarray(0, ncap));
+    const result2 = ncap === 0 ? [] : Utils.toArray(b.matchcap.subarray(0, ncap));
     bitStatePool.push(b);
-    return result;
+    return result2;
   }
 };
 var QueueOnePass = class {
@@ -3280,9 +3280,9 @@ var RegexpWalker = class {
   static walk(root, handler) {
     const stack = [];
     let re = root;
-    let result;
+    let result2;
     for (; ; ) {
-      if (re.subs.length === 0) result = handler.leaf(re);
+      if (re.subs.length === 0) result2 = handler.leaf(re);
       else {
         const state = handler.enter(re);
         if (state.result === void 0) {
@@ -3294,19 +3294,19 @@ var RegexpWalker = class {
           re = re.subs[0];
           continue;
         }
-        result = state.result;
+        result2 = state.result;
       }
       for (; ; ) {
-        if (stack.length === 0) return result;
+        if (stack.length === 0) return result2;
         const frame = stack[stack.length - 1];
-        handler.child(frame.re, frame.state, result, frame.i);
+        handler.child(frame.re, frame.state, result2, frame.i);
         frame.i++;
         if (frame.state.result === void 0 && frame.i < frame.re.subs.length) {
           re = frame.re.subs[frame.i];
           break;
         }
         stack.pop();
-        result = frame.state.result !== void 0 ? frame.state.result : handler.leave(frame.re, frame.state);
+        result2 = frame.state.result !== void 0 ? frame.state.result : handler.leave(frame.re, frame.state);
       }
     }
   }
@@ -3467,7 +3467,7 @@ var PrefilterTree = class PrefilterTree2 {
   static WALKER = {
     leaf: (re) => PrefilterTree2.leaf(re),
     enter: (re) => PrefilterTree2.enter(re),
-    child: (re, state, result) => PrefilterTree2.child(re, state, result),
+    child: (re, state, result2) => PrefilterTree2.child(re, state, result2),
     leave: (re, state) => PrefilterTree2.leave(re, state)
   };
   static leaf(re) {
@@ -3764,7 +3764,7 @@ var Compiler = class Compiler2 {
     this.walker = {
       leaf: (re) => this.leaf(re),
       enter: (re) => this.enter(re),
-      child: (re, state, result) => this.child(re, state, result),
+      child: (re, state, result2) => this.child(re, state, result2),
       leave: (re, state) => this.leave(re, state)
     };
   }
@@ -3982,7 +3982,7 @@ var Simplify = class Simplify2 {
   static WALKER = {
     leaf: (re) => Simplify2.leaf(re),
     enter: (re) => Simplify2.enter(re),
-    child: (re, state, result, i) => Simplify2.child(re, state, result, i),
+    child: (re, state, result2, i) => Simplify2.child(re, state, result2, i),
     leave: (re, state) => Simplify2.leave(re, state)
   };
   static leaf(re) {
@@ -4272,16 +4272,16 @@ var POSIX_GROUPS = /* @__PURE__ */ new Map([
 ]);
 var CharClass = class CharClass2 {
   static charClassToString(r, len) {
-    let result = "[";
+    let result2 = "[";
     for (let i = 0; i < len; i += 2) {
-      if (i > 0) result += " ";
+      if (i > 0) result2 += " ";
       const lo = r[i];
       const hi = r[i + 1];
-      if (lo === hi) result += `0x${lo.toString(16)}`;
-      else result += `0x${lo.toString(16)}-0x${hi.toString(16)}`;
+      if (lo === hi) result2 += `0x${lo.toString(16)}`;
+      else result2 += `0x${lo.toString(16)}-0x${hi.toString(16)}`;
     }
-    result += "]";
-    return result;
+    result2 += "]";
+    return result2;
   }
   static sortRanges(array, len) {
     const n = len >> 1;
@@ -5838,7 +5838,7 @@ var RE2 = class RE22 {
     return a;
   }
   allMatches(input, n, deliverFun = (v) => v) {
-    let result = [];
+    let result2 = [];
     const end = input.endPos();
     if (n < 0) n = end + 1;
     let pos = 0;
@@ -5857,11 +5857,11 @@ var RE2 = class RE22 {
       } else pos = matches[1];
       prevMatchEnd = matches[1];
       if (accept) {
-        result.push(deliverFun(this.pad(matches)));
+        result2.push(deliverFun(this.pad(matches)));
         i++;
       }
     }
-    return result;
+    return result2;
   }
   /**
   * Returns an array holding the text of the leftmost match in {@code b} of this regular
@@ -5967,9 +5967,9 @@ var RE2 = class RE22 {
   * by |b|.
   */
   findAllUTF8(b, n) {
-    const result = this.allMatches(MachineInput.fromUTF8(b), n, (match) => b.slice(match[0], match[1]));
-    if (result.length === 0) return null;
-    return result;
+    const result2 = this.allMatches(MachineInput.fromUTF8(b), n, (match) => b.slice(match[0], match[1]));
+    if (result2.length === 0) return null;
+    return result2;
   }
   /**
   * {@code findAllUTF8Index} is the <a href='#all'>All</a> version of {@link #findUTF8Index}; it
@@ -5979,9 +5979,9 @@ var RE2 = class RE22 {
   * A return value of null indicates no match.
   */
   findAllUTF8Index(b, n) {
-    const result = this.allMatches(MachineInput.fromUTF8(b), n, (match) => match.slice(0, 2));
-    if (result.length === 0) return null;
-    return result;
+    const result2 = this.allMatches(MachineInput.fromUTF8(b), n, (match) => match.slice(0, 2));
+    if (result2.length === 0) return null;
+    return result2;
   }
   /**
   * {@code findAll} is the <a href='#all'>All</a> version of {@link #find}; it returns a list of up
@@ -5991,9 +5991,9 @@ var RE2 = class RE22 {
   * A return value of null indicates no match.
   */
   findAll(s, n) {
-    const result = this.allMatches(MachineInput.fromUTF16(s), n, (match) => s.substring(match[0], match[1]));
-    if (result.length === 0) return null;
-    return result;
+    const result2 = this.allMatches(MachineInput.fromUTF16(s), n, (match) => s.substring(match[0], match[1]));
+    if (result2.length === 0) return null;
+    return result2;
   }
   /**
   * {@code findAllIndex} is the <a href='#all'>All</a> version of {@link #findIndex}; it returns a
@@ -6003,9 +6003,9 @@ var RE2 = class RE22 {
   * A return value of null indicates no match.
   */
   findAllIndex(s, n) {
-    const result = this.allMatches(MachineInput.fromUTF16(s), n, (match) => match.slice(0, 2));
-    if (result.length === 0) return null;
-    return result;
+    const result2 = this.allMatches(MachineInput.fromUTF16(s), n, (match) => match.slice(0, 2));
+    if (result2.length === 0) return null;
+    return result2;
   }
   /**
   * {@code findAllUTF8Submatch} is the <a href='#all'>All</a> version of {@link #findUTF8Submatch};
@@ -6015,13 +6015,13 @@ var RE2 = class RE22 {
   * A return value of null indicates no match.
   */
   findAllUTF8Submatch(b, n) {
-    const result = this.allMatches(MachineInput.fromUTF8(b), n, (match) => {
+    const result2 = this.allMatches(MachineInput.fromUTF8(b), n, (match) => {
       let slice = new Array(match.length / 2 | 0).fill(null);
       for (let j = 0; j < slice.length; j++) if (match[2 * j] >= 0) slice[j] = b.slice(match[2 * j], match[2 * j + 1]);
       return slice;
     });
-    if (result.length === 0) return null;
-    return result;
+    if (result2.length === 0) return null;
+    return result2;
   }
   /**
   * {@code findAllUTF8SubmatchIndex} is the <a href='#all'>All</a> version of
@@ -6031,9 +6031,9 @@ var RE2 = class RE22 {
   * A return value of null indicates no match.
   */
   findAllUTF8SubmatchIndex(b, n) {
-    const result = this.allMatches(MachineInput.fromUTF8(b), n);
-    if (result.length === 0) return null;
-    return result;
+    const result2 = this.allMatches(MachineInput.fromUTF8(b), n);
+    if (result2.length === 0) return null;
+    return result2;
   }
   /**
   * {@code findAllSubmatch} is the <a href='#all'>All</a> version of {@link #findSubmatch}; it
@@ -6043,13 +6043,13 @@ var RE2 = class RE22 {
   * A return value of null indicates no match.
   */
   findAllSubmatch(s, n) {
-    const result = this.allMatches(MachineInput.fromUTF16(s), n, (match) => {
+    const result2 = this.allMatches(MachineInput.fromUTF16(s), n, (match) => {
       let slice = new Array(match.length / 2 | 0).fill(null);
       for (let j = 0; j < slice.length; j++) if (match[2 * j] >= 0) slice[j] = s.substring(match[2 * j], match[2 * j + 1]);
       return slice;
     });
-    if (result.length === 0) return null;
-    return result;
+    if (result2.length === 0) return null;
+    return result2;
   }
   /**
   * {@code findAllSubmatchIndex} is the <a href='#all'>All</a> version of
@@ -6059,9 +6059,9 @@ var RE2 = class RE22 {
   * A return value of null indicates no match.
   */
   findAllSubmatchIndex(s, n) {
-    const result = this.allMatches(MachineInput.fromUTF16(s), n);
-    if (result.length === 0) return null;
-    return result;
+    const result2 = this.allMatches(MachineInput.fromUTF16(s), n);
+    if (result2.length === 0) return null;
+    return result2;
   }
 };
 var RE2Set = class RE2Set2 {
@@ -6164,14 +6164,14 @@ var JS_SPACE_RANGES = [
   [65279, 65279]
 ];
 var complementRanges = (ranges) => {
-  const result = [];
+  const result2 = [];
   let next = 0;
   for (const [lo, hi] of ranges) {
-    if (lo > next) result.push([next, lo - 1]);
+    if (lo > next) result2.push([next, lo - 1]);
     next = hi + 1;
   }
-  if (next <= Unicode.MAX_RUNE) result.push([next, Unicode.MAX_RUNE]);
-  return result;
+  if (next <= Unicode.MAX_RUNE) result2.push([next, Unicode.MAX_RUNE]);
+  return result2;
 };
 var hexEscape = (codePoint) => `\\x{${codePoint.toString(16).toUpperCase()}}`;
 var classMembers = (ranges) => ranges.map(([lo, hi]) => lo === hi ? hexEscape(lo) : `${hexEscape(lo)}-${hexEscape(hi)}`).join("");
@@ -6190,13 +6190,13 @@ var TranslateRegExpString = class TranslateRegExpString2 {
     return parseInt(data.substring(pos + 2, pos + 6), 16);
   }
   static dotAllInGroup(data, pos, dotAll) {
-    let result = dotAll;
+    let result2 = dotAll;
     let adding = true;
     for (let j = pos; j < data.length; j++) {
       const ch = data[j];
-      if (ch === ":") return result;
+      if (ch === ":") return result2;
       if (ch === "-" && adding) adding = false;
-      else if (ch === "s") result = adding;
+      else if (ch === "s") result2 = adding;
       else if (ch !== "i" && ch !== "m") break;
     }
     return dotAll;
@@ -6216,11 +6216,11 @@ var TranslateRegExpString = class TranslateRegExpString2 {
       data = data.source;
     }
     if (typeof data !== "string") return data;
-    let result = "";
+    let result2 = "";
     let changed = false;
     let size = data.length;
     if (size === 0) {
-      result = "(?:)";
+      result2 = "(?:)";
       changed = true;
     }
     let inCharClass = false;
@@ -6236,7 +6236,7 @@ var TranslateRegExpString = class TranslateRegExpString2 {
           ch = data[i + 1];
           switch (ch) {
             case "\\":
-              result += "\\\\";
+              result2 += "\\\\";
               i += 2;
               continue;
             case "c":
@@ -6244,15 +6244,15 @@ var TranslateRegExpString = class TranslateRegExpString2 {
                 let code = data[i + 2].charCodeAt(0);
                 if (code >= 65 && code <= 90 || code >= 97 && code <= 122) {
                   let val = code % 32;
-                  result += "\\x";
-                  result += (val >> 4).toString(16).toUpperCase();
-                  result += (val & 15).toString(16).toUpperCase();
+                  result2 += "\\x";
+                  result2 += (val >> 4).toString(16).toUpperCase();
+                  result2 += (val & 15).toString(16).toUpperCase();
                   i += 3;
                   changed = true;
                   continue;
                 }
               }
-              result += "c";
+              result2 += "c";
               i += 2;
               changed = true;
               continue;
@@ -6273,7 +6273,7 @@ var TranslateRegExpString = class TranslateRegExpString2 {
                     j++;
                   }
                   if (closed && hasHex) {
-                    result += "\\x";
+                    result2 += "\\x";
                     i += 2;
                     changed = true;
                     continue;
@@ -6283,10 +6283,10 @@ var TranslateRegExpString = class TranslateRegExpString2 {
                   if (unit >= 0) {
                     const trail = unit >= 55296 && unit <= 56319 ? TranslateRegExpString2.unicodeEscapeAt(data, i + 6) : -1;
                     if (trail >= 56320 && trail <= 57343) {
-                      result += hexEscape((unit - 55296 << 10) + (trail - 56320) + 65536);
+                      result2 += hexEscape((unit - 55296 << 10) + (trail - 56320) + 65536);
                       i += 12;
                     } else {
-                      result += "\\x{" + data.substring(i + 2, i + 6) + "}";
+                      result2 += "\\x{" + data.substring(i + 2, i + 6) + "}";
                       i += 6;
                     }
                     changed = true;
@@ -6294,7 +6294,7 @@ var TranslateRegExpString = class TranslateRegExpString2 {
                   }
                 }
               }
-              result += "u";
+              result2 += "u";
               i += 2;
               changed = true;
               continue;
@@ -6317,10 +6317,10 @@ var TranslateRegExpString = class TranslateRegExpString2 {
                 if (closed && hasHex) isValidHex = true;
               } else if (i + 3 < size && TranslateRegExpString2.isHexadecimal(data[i + 2]) && TranslateRegExpString2.isHexadecimal(data[i + 3])) isValidHex = true;
               if (isValidHex) {
-                result += "\\x";
+                result2 += "\\x";
                 i += 2;
               } else {
-                result += "x";
+                result2 += "x";
                 i += 2;
                 changed = true;
               }
@@ -6330,14 +6330,14 @@ var TranslateRegExpString = class TranslateRegExpString2 {
             case "S": {
               const members = ch === "s" ? JS_SPACE : JS_NOT_SPACE;
               if (inCharClass) {
-                result += members;
+                result2 += members;
                 i += 2;
                 if (data[i] === "-" && !unicodeSets) {
-                  result += "\\-";
+                  result2 += "\\-";
                   i += 1;
                 }
               } else {
-                result += (ch === "s" ? "[" : "[^") + JS_SPACE + "]";
+                result2 += (ch === "s" ? "[" : "[^") + JS_SPACE + "]";
                 i += 2;
               }
               changed = true;
@@ -6348,7 +6348,7 @@ var TranslateRegExpString = class TranslateRegExpString2 {
                 const end = data[i + 2] === "<" ? data.indexOf(">", i + 3) : -1;
                 namedBackreference = end < 0 ? "\\k" : data.substring(i, end + 1);
               }
-              result += "k";
+              result2 += "k";
               i += 2;
               changed = true;
               continue;
@@ -6378,7 +6378,7 @@ var TranslateRegExpString = class TranslateRegExpString2 {
             case "5":
             case "6":
             case "7":
-              result += "\\" + ch;
+              result2 += "\\" + ch;
               i += 2;
               continue;
             default: {
@@ -6386,13 +6386,13 @@ var TranslateRegExpString = class TranslateRegExpString2 {
               let cp2 = data.codePointAt(i + 1);
               if (cp2 >= 48 && cp2 <= 57 || cp2 >= 65 && cp2 <= 90 || cp2 >= 97 && cp2 <= 122) {
                 let symSize2 = Utils.charCount(cp2);
-                result += data.substring(i + 1, i + 1 + symSize2);
+                result2 += data.substring(i + 1, i + 1 + symSize2);
                 i += symSize2 + 1;
                 changed = true;
               } else {
-                result += "\\";
+                result2 += "\\";
                 let symSize2 = Utils.charCount(cp2);
-                result += data.substring(i + 1, i + 1 + symSize2);
+                result2 += data.substring(i + 1, i + 1 + symSize2);
                 i += symSize2 + 1;
               }
               continue;
@@ -6400,30 +6400,30 @@ var TranslateRegExpString = class TranslateRegExpString2 {
           }
         }
       } else if (ch === "/") {
-        result += "\\/";
+        result2 += "\\/";
         i += 1;
         changed = true;
         continue;
       } else if (ch === "." && !inCharClass && hasFlags && !dotAll) {
-        result += JS_DOT;
+        result2 += JS_DOT;
         i += 1;
         changed = true;
         continue;
       } else if (inCharClass && unicodeSets && (ch === "[" || (ch === "-" || ch === "&") && data[i + 1] === ch)) throw new RE2JSSyntaxException(ERR_CLASS_SET, data.substring(classStart));
       else if (inCharClass && ch === "-" && data[i + 1] === "\\" && (data[i + 2] === "s" || data[i + 2] === "S")) {
-        result += "\\-";
+        result2 += "\\-";
         i += 1;
         changed = true;
         continue;
       } else if (ch === "[") {
         if (!inCharClass && data[i + 1] === "]") {
-          result += "[^\\x00-\\x{10FFFF}]";
+          result2 += "[^\\x00-\\x{10FFFF}]";
           i += 2;
           changed = true;
           continue;
         }
         if (!inCharClass && data[i + 1] === "^" && data[i + 2] === "]") {
-          result += "[\\x00-\\x{10FFFF}]";
+          result2 += "[\\x00-\\x{10FFFF}]";
           i += 3;
           changed = true;
           continue;
@@ -6436,7 +6436,7 @@ var TranslateRegExpString = class TranslateRegExpString2 {
         if (data[i + 1] === "?") {
           if (data[i + 2] === "<" && i + 3 < size && !"=!>)".includes(data[i + 3])) {
             hasNamedGroup = true;
-            result += "(?P<";
+            result2 += "(?P<";
             i += 3;
             changed = true;
             continue;
@@ -6448,21 +6448,21 @@ var TranslateRegExpString = class TranslateRegExpString2 {
       }
       let cp = data.codePointAt(i);
       let symSize = Utils.charCount(cp);
-      result += data.substring(i, i + symSize);
+      result2 += data.substring(i, i + symSize);
       i += symSize;
     }
     if (hasNamedGroup && namedBackreference !== null) throw new RE2JSSyntaxException(ERR_NAMED_BACKREFERENCE, namedBackreference);
-    const finalResult = changed ? result : data;
+    const finalResult = changed ? result2 : data;
     if (prefixFlags.length > 0) return `(?${prefixFlags})${finalResult}`;
     return finalResult;
   }
 };
 var execResult = (m, input) => {
-  const result = m.matchArray();
-  result.index = m.start(0);
-  result.input = input;
-  result.groups = m.namedGroupsObject();
-  return result;
+  const result2 = m.matchArray();
+  result2.index = m.start(0);
+  result2.input = input;
+  result2.groups = m.namedGroupsObject();
+  return result2;
 };
 var RE2JS = class RE2JS2 {
   /**
@@ -6688,7 +6688,7 @@ var RE2JS = class RE2JS2 {
   */
   split(input, limit = 0) {
     const m = this.matcher(input);
-    const result = [];
+    const result2 = [];
     let emptiesSkipped = 0;
     let last = 0;
     while (m.find()) {
@@ -6696,7 +6696,7 @@ var RE2JS = class RE2JS2 {
         last = m.end();
         continue;
       }
-      if (limit > 0 && result.length === limit - 1) break;
+      if (limit > 0 && result2.length === limit - 1) break;
       if (last === m.start()) {
         if (limit === 0) {
           emptiesSkipped += 1;
@@ -6704,21 +6704,21 @@ var RE2JS = class RE2JS2 {
           continue;
         }
       } else while (emptiesSkipped > 0) {
-        result.push("");
+        result2.push("");
         emptiesSkipped -= 1;
       }
-      result.push(m.substring(last, m.start()));
+      result2.push(m.substring(last, m.start()));
       last = m.end();
     }
     if (limit === 0 && last !== m.inputLength()) {
       while (emptiesSkipped > 0) {
-        result.push("");
+        result2.push("");
         emptiesSkipped -= 1;
       }
-      result.push(m.substring(last, m.inputLength()));
+      result2.push(m.substring(last, m.inputLength()));
     }
-    if (limit !== 0 || result.length === 0 && !(last === m.inputLength() && last > 0)) result.push(m.substring(last, m.inputLength()));
-    return result;
+    if (limit !== 0 || result2.length === 0 && !(last === m.inputLength() && last > 0)) result2.push(m.substring(last, m.inputLength()));
+    return result2;
   }
   /**
   * Returns an iterator of all results matching a string against the regular expression,
@@ -6891,7 +6891,7 @@ function shortest(values) {
     (best, value) => value.length < best.length ? value : best
   );
 }
-function warning(title, errors, rules) {
+function warning(errors, rules) {
   const compactType = shortest(rules.types);
   const preferredType = rules.types.includes("fix") ? "fix" : compactType;
   const scope = `(${rules.scopes.length ? shortest(rules.scopes) : "api"})`;
@@ -6908,9 +6908,7 @@ function warning(title, errors, rules) {
     if (!validate(candidate, rules).length) examples.push(candidate);
     if (examples.length === 2) break;
   }
-  const hash = (0, import_node_crypto.createHash)("sha256").update(title).digest("hex");
   return [
-    `<!-- pr-title-lint:v1:${hash} -->`,
     "### Please revise the PR title",
     "",
     ...errors.map((x) => `- ${x}`),
@@ -6926,32 +6924,54 @@ function isActionsBot(c) {
   return c.user?.type === "Bot" && c.user.login === "github-actions[bot]";
 }
 var successMarker = "<!-- pr-title-lint:v1:success -->\n";
-var successBody = successMarker + "### \u2705 PR title validation passed\n\nThe title follows the configured rules.";
+var successSummary = "### \u2705 PR title validation passed\n\nThe title follows the configured rules.";
+function result(title, rules) {
+  const errors = validate(title, rules);
+  return {
+    errors,
+    summary: errors.length ? warning(errors, rules) : successSummary
+  };
+}
 async function run(api, rules) {
   const initial = await api.current();
-  if (rules.ignored.includes(initial.user.login)) return [];
-  if (!rules.comment) return validate(initial.title, rules);
+  if (rules.ignored.includes(initial.user.login))
+    return {
+      errors: [],
+      summary: "### PR title validation skipped\n\nThe author is on the ignore list."
+    };
+  if (!rules.comment) return result(initial.title, rules);
   const owned = await api.comments(
     (c) => isActionsBot(c) && (c.body?.startsWith(successMarker) || /^<!-- pr-title-lint:v1:[a-f0-9]{64} -->\n/.test(c.body))
   );
   const { title } = await api.current();
-  const errors = validate(title, rules);
+  const { errors, summary } = result(title, rules);
   const latest = owned.at(-1);
   let body;
   if (errors.length) {
-    body = warning(title, errors, rules);
+    const hash = (0, import_node_crypto.createHash)("sha256").update(title).digest("hex");
+    body = `<!-- pr-title-lint:v1:${hash} -->
+${summary}`;
   } else if (rules.commentOnSuccess !== "never") {
     if (latest?.body.startsWith(successMarker)) body = latest.body;
-    else if (latest || rules.commentOnSuccess === "always") body = successBody;
+    else if (latest || rules.commentOnSuccess === "always")
+      body = successMarker + summary;
   }
   const keep = latest?.body === body ? latest : void 0;
   if (body && !keep) await api.post(body);
   for (const comment of owned)
     if (comment !== keep) await api.remove(comment.id);
-  return errors;
+  return { errors, summary };
 }
 
 // src/github.ts
+var CommentPermissionError = class extends Error {
+};
+async function denied(response) {
+  if (response.status !== 403 || response.headers.get("x-ratelimit-remaining") === "0" || response.headers.has("retry-after"))
+    return false;
+  const data = await response.json().catch(() => null);
+  return data?.message === "Resource not accessible by integration" || data?.message === "Resource not accessible by personal access token";
+}
 function github(url, repo, number, token) {
   if (!token) throw Error("Missing github-token");
   if (!/^[!-~]+$/.test(token)) throw Error("Invalid github-token");
@@ -6959,7 +6979,7 @@ function github(url, repo, number, token) {
     throw Error("Invalid GitHub event context");
   const base = `${url}/repos/${repo}`;
   const thread = `/issues/${number}/comments`;
-  async function request(path, method = "GET", body) {
+  async function request(path, method = "GET", body, optionalComment = false) {
     const response = await fetch(base + path, {
       method,
       redirect: "error",
@@ -6972,11 +6992,18 @@ function github(url, repo, number, token) {
       },
       body: body === void 0 ? void 0 : JSON.stringify({ body })
     });
+    if (optionalComment && await denied(response))
+      throw new CommentPermissionError(
+        "Insufficient permissions to manage PR comments."
+      );
     if (!response.ok)
       throw Error(
         `GitHub API ${method} ${path} failed (HTTP ${response.status}). Check token permissions and API limits.`
       );
     return response;
+  }
+  function commentRequest(path, method = "GET", body) {
+    return request(path, method, body, true);
   }
   return {
     async current() {
@@ -6985,20 +7012,20 @@ function github(url, repo, number, token) {
     async comments(accept) {
       const all = [];
       for (let page = 1; ; page++) {
-        const batch = await (await request(`${thread}?per_page=100&page=${page}`)).json();
+        const batch = await (await commentRequest(`${thread}?per_page=100&page=${page}`)).json();
         all.push(...batch.filter(accept));
         if (batch.length < 100) return all;
       }
     },
     async post(body) {
-      const created = await (await request(thread, "POST", body)).json();
+      const created = await (await commentRequest(thread, "POST", body)).json();
       if (!isActionsBot(created)) {
         await request(`/issues/comments/${created.id}`, "DELETE");
         throw Error("Commenting requires the built-in GitHub Actions token.");
       }
     },
     async remove(id) {
-      await request(`/issues/comments/${id}`, "DELETE");
+      await commentRequest(`/issues/comments/${id}`, "DELETE");
     }
   };
 }
@@ -7006,10 +7033,8 @@ function github(url, repo, number, token) {
 // src/index.ts
 async function main() {
   const env = process.env;
-  if (!["pull_request", "pull_request_target"].includes(
-    env.GITHUB_EVENT_NAME ?? ""
-  ))
-    throw Error("Expected a pull_request or pull_request_target event.");
+  if (env.GITHUB_EVENT_NAME !== "pull_request")
+    throw Error("Expected a pull_request event.");
   const event = JSON.parse((0, import_node_fs.readFileSync)(env.GITHUB_EVENT_PATH ?? "", "utf8"));
   const inputs = [
     "types",
@@ -7034,7 +7059,20 @@ async function main() {
     event.number,
     env["INPUT_GITHUB-TOKEN"] ?? ""
   );
-  const errors = await run(api, rules);
+  const { errors, summary } = await run(api, rules).catch(async (error) => {
+    if (!(error instanceof CommentPermissionError)) throw error;
+    console.warn(error.message);
+    const latest = await run(api, { ...rules, comment: false });
+    return {
+      ...latest,
+      summary: `${latest.summary}
+
+${error.message} Existing comments may be out of date.`
+    };
+  });
+  if (env.GITHUB_STEP_SUMMARY)
+    (0, import_node_fs.appendFileSync)(env.GITHUB_STEP_SUMMARY, `${summary}
+`);
   if (errors.length) throw Error(errors.join("\n"));
 }
 main().catch((error) => {

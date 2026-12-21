@@ -1,17 +1,13 @@
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 
-import { github } from "./github.ts";
+import { CommentPermissionError, github } from "./github.ts";
 import { run } from "./report.ts";
 import { config } from "./title.ts";
 
 async function main() {
 	const env = process.env;
-	if (
-		!["pull_request", "pull_request_target"].includes(
-			env.GITHUB_EVENT_NAME ?? "",
-		)
-	)
-		throw Error("Expected a pull_request or pull_request_target event.");
+	if (env.GITHUB_EVENT_NAME !== "pull_request")
+		throw Error("Expected a pull_request event.");
 	const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH ?? "", "utf8"));
 	const inputs = [
 		"types",
@@ -36,7 +32,19 @@ async function main() {
 		event.number,
 		env["INPUT_GITHUB-TOKEN"] ?? "",
 	);
-	const errors = await run(api, rules);
+	const { errors, summary } = await run(api, rules).catch(async (error) => {
+		if (!(error instanceof CommentPermissionError)) throw error;
+		console.warn(error.message);
+		// A denied write may follow a title edit. Check the latest title without retrying writes.
+		const latest = await run(api, { ...rules, comment: false });
+		return {
+			...latest,
+			summary: `${latest.summary}\n\n${error.message} Existing comments may be out of date.`,
+		};
+	});
+	if (env.GITHUB_STEP_SUMMARY)
+		appendFileSync(env.GITHUB_STEP_SUMMARY, `${summary}\n`);
+
 	if (errors.length) throw Error(errors.join("\n"));
 }
 main().catch((error) => {

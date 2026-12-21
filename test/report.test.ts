@@ -35,7 +35,13 @@ function fixture(inputs: Record<string, string> = {}) {
 			);
 		},
 	};
-	return { comments, events, pr, api, check: () => run(api, config(inputs)) };
+	return {
+		comments,
+		events,
+		pr,
+		api,
+		check: async () => (await run(api, config(inputs))).errors,
+	};
 }
 test("with never, replace changed warnings and clear them on success", async () => {
 	const { comments, events, pr, check } = fixture({
@@ -81,10 +87,10 @@ test("ignored author succeeds and disabled commenting never lists comments", asy
 		throw Error("unexpected request");
 	};
 	assert.deepEqual(
-		await run(api, config({ "ignored-authors": "bob\nalice" })),
+		(await run(api, config({ "ignored-authors": "bob\nalice" }))).errors,
 		[],
 	);
-	assert.ok((await run(api, config({ comment: "false" }))).length);
+	assert.ok((await run(api, config({ comment: "false" }))).errors.length);
 	assert.deepEqual(events, []);
 });
 test("recheck current title before publishing and never quote untrusted input", async () => {

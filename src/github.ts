@@ -5,6 +5,25 @@ import {
 	type Pull,
 } from "./report.ts";
 
+export class CommentPermissionError extends Error {}
+
+async function denied(response: Response) {
+	// A rate limit can also return 403. Only recognize documented permission errors.
+	if (
+		response.status !== 403 ||
+		response.headers.get("x-ratelimit-remaining") === "0" ||
+		response.headers.has("retry-after")
+	)
+		return false;
+	const data = (await response.json().catch(() => null)) as {
+		message?: string;
+	} | null;
+	return (
+		data?.message === "Resource not accessible by integration" ||
+		data?.message === "Resource not accessible by personal access token"
+	);
+}
+
 export function github(
 	url: string,
 	repo: string,
@@ -21,7 +40,12 @@ export function github(
 		throw Error("Invalid GitHub event context");
 	const base = `${url}/repos/${repo}`;
 	const thread = `/issues/${number}/comments`;
-	async function request(path: string, method = "GET", body?: string) {
+	async function request(
+		path: string,
+		method = "GET",
+		body?: string,
+		optionalComment = false,
+	) {
 		const response = await fetch(base + path, {
 			method,
 			redirect: "error",
@@ -34,11 +58,18 @@ export function github(
 			},
 			body: body === undefined ? undefined : JSON.stringify({ body }),
 		});
+		if (optionalComment && (await denied(response)))
+			throw new CommentPermissionError(
+				"Insufficient permissions to manage PR comments.",
+			);
 		if (!response.ok)
 			throw Error(
 				`GitHub API ${method} ${path} failed (HTTP ${response.status}). Check token permissions and API limits.`,
 			);
 		return response;
+	}
+	function commentRequest(path: string, method = "GET", body?: string) {
+		return request(path, method, body, true);
 	}
 	return {
 		async current() {
@@ -48,7 +79,7 @@ export function github(
 			const all: Comment[] = [];
 			for (let page = 1; ; page++) {
 				const batch = (await (
-					await request(`${thread}?per_page=100&page=${page}`)
+					await commentRequest(`${thread}?per_page=100&page=${page}`)
 				).json()) as Comment[];
 				all.push(...batch.filter(accept));
 				if (batch.length < 100) return all;
@@ -56,7 +87,7 @@ export function github(
 		},
 		async post(body) {
 			const created = (await (
-				await request(thread, "POST", body)
+				await commentRequest(thread, "POST", body)
 			).json()) as Comment;
 			// Roll back only this POST if the token cannot own managed comments.
 			if (!isActionsBot(created)) {
@@ -65,7 +96,7 @@ export function github(
 			}
 		},
 		async remove(id) {
-			await request(`/issues/comments/${id}`, "DELETE");
+			await commentRequest(`/issues/comments/${id}`, "DELETE");
 		},
 	};
 }
