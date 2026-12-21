@@ -7,6 +7,10 @@ updates:
       day: monday
       time: "09:00"
       timezone: Asia/Tokyo
+    # Upgrade Node.js types together with the runtime in action.yml.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     assignees: [tafuru]
     commit-message:
       prefix: "chore(deps)"
