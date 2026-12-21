@@ -23,6 +23,7 @@ async function main() {
 		"forbidden-patterns",
 		"ignored-authors",
 		"comment",
+		"comment-on-success",
 	];
 	const rules = config(
 		Object.fromEntries(

@@ -1,8 +1,8 @@
 # PR Title Lint
 
-Check pull request titles against Conventional Commits. An invalid title fails the
-check and gets a comment explaining how to fix it. Editing the title reruns the
-check. The action never changes the title.
+Check pull request titles against Conventional Commits. By default, the action
+posts a success comment when the title passes. An invalid title fails the check
+and gets a comment explaining how to fix it. The action never changes the title.
 
 - `fix(api): retry timed-out requests`
 - `feat!: remove legacy flags`
@@ -84,19 +84,36 @@ Set the same validation inputs on both steps. Lists use one entry per line.
 | `max-length` | `72` | Limit the whole title in Unicode code points. Use a positive integer. |
 | `forbidden-patterns` | None | Reject additional matches in the description using [RE2 syntax](https://github.com/google/re2/wiki/Syntax), one pattern per line. Spaces in each pattern are significant. |
 | `ignored-authors` | None | Skip exact author logins, including bots such as `dependabot[bot]`. |
-| `comment` | `true` | Manage warning comments. Set to `false` to leave comments untouched. |
+| `comment` | `true` | Set to `false` to leave all comments untouched, regardless of `comment-on-success`. |
+| `comment-on-success` | `always` | Choose `always`, `on-recovery`, or `never` for the feedback job. |
 | `github-token` | `github.token` | Use the built-in token for comment ownership and cleanup. |
 
 Descriptions cannot start with emoji or task markers such as `WIP`, `[Draft]`,
 `TODO`, or `FIXME`, regardless of case. Keep references such as `#123` in the PR
 body. A PR number appended during squash merge falls outside the title limit.
 
-The feedback job reads the current title, posts a new warning before deleting
-the previous one, and removes warnings when the title passes. An unchanged
-warning stays in place on pushes and unrelated edits. Only marked comments by
-`github-actions[bot]` are eligible for cleanup. Use the built-in token for comments. If a
-new post returns another identity, the action attempts to remove that post and
-fails. Custom tokens are supported only with `comment: false`. Invalid settings and API errors fail the step.
+## Success comments
+
+Set `comment-on-success` in the feedback step to control when the action posts
+a success comment.
+
+| Value | When the title passes |
+| --- | --- |
+| `always` (default) | Post a success comment even if the first title passes. |
+| `on-recovery` | Post a success comment only when replacing an existing warning from this action. |
+| `never` | Remove any managed comment and stay silent. Use this to keep the previous behavior. |
+
+If the title still passes after an edit or push, the action keeps the existing
+success comment unchanged in both `always` and `on-recovery` modes. If the
+title becomes invalid, a warning replaces the success comment. Editing an
+invalid title to another invalid title posts a fresh warning. An unchanged
+warning stays in place on pushes and unrelated edits.
+
+The action posts a replacement before deleting the previous comment. It only
+manages comments marked by this action and posted by `github-actions[bot]`.
+Use the built-in token for comments. If a new post returns another identity,
+the action attempts to remove that post and fails. Custom tokens are supported
+only with `comment: false`. Invalid settings and API errors fail the step.
 Repository policies can restrict writes for forks or Dependabot.
 
 ## Development

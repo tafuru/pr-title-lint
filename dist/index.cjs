@@ -6803,6 +6803,11 @@ function config(input) {
   const casing = get("description-case") || "lowercase";
   if (!["lowercase", "uppercase", "any"].includes(casing))
     throw Error("Invalid description-case");
+  const commentOnSuccess = get("comment-on-success") || "always";
+  if (!["always", "on-recovery", "never"].includes(commentOnSuccess))
+    throw Error(
+      "Expected always, on-recovery, or never for comment-on-success"
+    );
   const patterns = (input["forbidden-patterns"] ?? "").split(/\r?\n/).filter((line) => line.length > 0).map((p, i) => {
     try {
       return RE2JS.compile(p);
@@ -6819,6 +6824,7 @@ function config(input) {
     scopeRequired: flag("require-scope"),
     period: flag("allow-trailing-period"),
     comment: flag("comment", true),
+    commentOnSuccess,
     ignored: list("ignored-authors")
   };
 }
@@ -6919,17 +6925,25 @@ function warning(title, errors, rules) {
 function isActionsBot(c) {
   return c.user?.type === "Bot" && c.user.login === "github-actions[bot]";
 }
+var successMarker = "<!-- pr-title-lint:v1:success -->\n";
+var successBody = successMarker + "### \u2705 PR title validation passed\n\nThe title follows the configured rules.";
 async function run(api, rules) {
   const initial = await api.current();
   if (rules.ignored.includes(initial.user.login)) return [];
   if (!rules.comment) return validate(initial.title, rules);
   const owned = await api.comments(
-    (c) => isActionsBot(c) && /^<!-- pr-title-lint:v1:[a-f0-9]{64} -->\n/.test(c.body)
+    (c) => isActionsBot(c) && (c.body?.startsWith(successMarker) || /^<!-- pr-title-lint:v1:[a-f0-9]{64} -->\n/.test(c.body))
   );
   const { title } = await api.current();
   const errors = validate(title, rules);
-  const body = errors.length ? warning(title, errors, rules) : void 0;
   const latest = owned.at(-1);
+  let body;
+  if (errors.length) {
+    body = warning(title, errors, rules);
+  } else if (rules.commentOnSuccess !== "never") {
+    if (latest?.body.startsWith(successMarker)) body = latest.body;
+    else if (latest || rules.commentOnSuccess === "always") body = successBody;
+  }
   const keep = latest?.body === body ? latest : void 0;
   if (body && !keep) await api.post(body);
   for (const comment of owned)
@@ -7006,7 +7020,8 @@ async function main() {
     "allow-trailing-period",
     "forbidden-patterns",
     "ignored-authors",
-    "comment"
+    "comment",
+    "comment-on-success"
   ];
   const rules = config(
     Object.fromEntries(

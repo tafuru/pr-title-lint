@@ -61,6 +61,11 @@ function warning(title: string, errors: string[], rules: Rules) {
 export function isActionsBot(c: Comment) {
 	return c.user?.type === "Bot" && c.user.login === "github-actions[bot]";
 }
+const successMarker = "<!-- pr-title-lint:v1:success -->\n";
+const successBody =
+	successMarker +
+	"### ✅ PR title validation passed\n\nThe title follows the configured rules.";
+
 export async function run(api: Client, rules: Rules) {
 	const initial = await api.current();
 	if (rules.ignored.includes(initial.user.login)) return [];
@@ -70,12 +75,20 @@ export async function run(api: Client, rules: Rules) {
 	const owned = await api.comments(
 		(c) =>
 			isActionsBot(c) &&
-			/^<!-- pr-title-lint:v1:[a-f0-9]{64} -->\n/.test(c.body),
+			(c.body?.startsWith(successMarker) ||
+				/^<!-- pr-title-lint:v1:[a-f0-9]{64} -->\n/.test(c.body)),
 	);
 	const { title } = await api.current();
 	const errors = validate(title, rules);
-	const body = errors.length ? warning(title, errors, rules) : undefined;
 	const latest = owned.at(-1);
+	let body: string | undefined;
+	if (errors.length) {
+		body = warning(title, errors, rules);
+	} else if (rules.commentOnSuccess !== "never") {
+		// A passing edit keeps the same comment, even if its wording has changed.
+		if (latest?.body.startsWith(successMarker)) body = latest.body;
+		else if (latest || rules.commentOnSuccess === "always") body = successBody;
+	}
 	const keep = latest?.body === body ? latest : undefined;
 	if (body && !keep) await api.post(body);
 	for (const comment of owned)
