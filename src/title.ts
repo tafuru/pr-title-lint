@@ -28,6 +28,11 @@ export function config(input: Record<string, string | undefined>) {
 	const casing = get("description-case") || "lowercase";
 	if (!["lowercase", "uppercase", "any"].includes(casing))
 		throw Error("Invalid description-case");
+	const commentOnSuccess = get("comment-on-success") || "always";
+	if (!["always", "on-recovery", "never"].includes(commentOnSuccess))
+		throw Error(
+			"Expected always, on-recovery, or never for comment-on-success",
+		);
 	const patterns = (input["forbidden-patterns"] ?? "")
 		.split(/\r?\n/)
 		.filter((line) => line.length > 0)
@@ -47,6 +52,7 @@ export function config(input: Record<string, string | undefined>) {
 		scopeRequired: flag("require-scope"),
 		period: flag("allow-trailing-period"),
 		comment: flag("comment", true),
+		commentOnSuccess,
 		ignored: list("ignored-authors"),
 	};
 }

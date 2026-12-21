@@ -106,7 +106,18 @@ test("execute the packaged action against a paginated API", async (t) => {
 	await assert.rejects(execute(), /lowercase/);
 	assert.equal(calls.filter((c) => c.startsWith("POST")).length, 1);
 	title = "fix: add tests";
+	await execute({ "INPUT_COMMENT-ON-SUCCESS": "never" });
+	assert.equal(warning, "");
+	await execute({ "INPUT_COMMENT-ON-SUCCESS": "on-recovery" });
+	assert.equal(warning, "");
 	await execute();
+	assert.match(warning, /validation passed/);
+	const writes = () => calls.filter((x) => !x.startsWith("GET "));
+	const before = writes();
+	title = "docs: update guide";
+	await execute();
+	assert.deepEqual(writes(), before);
+	await execute({ "INPUT_COMMENT-ON-SUCCESS": "never" });
 	assert.equal(warning, "");
 	assert.ok(calls.includes("DELETE /issues/comments/987"));
 	title = "bad";

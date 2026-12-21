@@ -3,7 +3,7 @@ import test from "node:test";
 import { run } from "../src/report.ts";
 import { config } from "../src/title.ts";
 
-function fixture() {
+function fixture(inputs: Record<string, string> = {}) {
 	const comments: {
 		id: number;
 		body: string;
@@ -35,10 +35,12 @@ function fixture() {
 			);
 		},
 	};
-	return { comments, events, pr, api, check: () => run(api, config({})) };
+	return { comments, events, pr, api, check: () => run(api, config(inputs)) };
 }
-test("replace a warning only for a new title and clear on success", async () => {
-	const { comments, events, pr, check } = fixture();
+test("with never, replace changed warnings and clear them on success", async () => {
+	const { comments, events, pr, check } = fixture({
+		"comment-on-success": "never",
+	});
 	assert.ok((await check()).length);
 	assert.match(comments[0]?.body ?? "", /fix: add tests/);
 	await check();
@@ -50,7 +52,7 @@ test("replace a warning only for a new title and clear on success", async () => 
 	assert.deepEqual(events, ["post", "post", "delete 1", "delete 2"]);
 });
 test("preserve unrelated comments and copied markers", async () => {
-	const { comments, pr, check } = fixture();
+	const { comments, pr, check } = fixture({ "comment-on-success": "never" });
 	await check();
 	assert.ok(comments[0]);
 	comments[0].user = { login: "other[bot]", type: "Bot" };
@@ -101,7 +103,8 @@ test("recheck current title before publishing and never quote untrusted input", 
 		return comments.slice();
 	};
 	await check();
-	assert.equal(comments.length, 0);
+	assert.equal(comments.length, 1);
+	assert.match(comments[0].body, /validation passed/);
 });
 
 test("recover duplicate warnings after an interrupted cleanup", async () => {
@@ -160,4 +163,100 @@ test("use a short allowed type and scope for tight limits", async () => {
 		}),
 	);
 	assert.match(comments[0]?.body ?? "", /fix\(x\): retry/);
+});
+
+test("keep the original success comment on every passing edit by default", async () => {
+	const { check, pr, comments, events } = fixture();
+	pr.title = "fix: handle @alice";
+	assert.deepEqual(await check(), []);
+	const first = comments[0];
+	assert.ok(first);
+	assert.match(first.body, /PR title validation passed/);
+	assert.doesNotMatch(first.body, /@alice/);
+	await check();
+	pr.title = "docs: update guide";
+	await check();
+	assert.deepEqual(events, ["post"]);
+	assert.equal(comments[0], first);
+	pr.title = "invalid";
+	assert.ok((await check()).length);
+	assert.deepEqual(events, ["post", "post", "delete 1"]);
+	assert.match(comments[0].body, /Please revise/);
+	pr.title = "fix: resolve errors";
+	await check();
+	assert.deepEqual(events.slice(-2), ["post", "delete 2"]);
+	assert.equal(comments.length, 1);
+	assert.match(comments[0].body, /validation passed/);
+});
+
+test("on-recovery waits for a managed warning and retains the success", async () => {
+	const { api, pr, events, comments } = fixture();
+	const check = () => run(api, config({ "comment-on-success": "on-recovery" }));
+	pr.title = "fix: add tests";
+	await check();
+	assert.deepEqual(events, []);
+	pr.title = "wrong";
+	await check();
+	pr.title = "fix: add tests";
+	await check();
+	pr.title = "feat: add support";
+	await check();
+	assert.deepEqual(events, ["post", "post", "delete 1"]);
+	assert.match(comments[0]?.body ?? "", /validation passed/);
+	await run(api, config({ comment: "false", "comment-on-success": "never" }));
+	assert.equal(events.length, 3);
+	await run(api, config({ "comment-on-success": "never" }));
+	assert.deepEqual(events.slice(3), ["delete 2"]);
+});
+test("recovery retries cleanup without reposting success", async () => {
+	const { api, pr, events, comments } = fixture();
+	const check = () => run(api, config({ "comment-on-success": "on-recovery" }));
+	await check();
+	pr.title = "feat: add support";
+	const remove = api.remove;
+	api.remove = async () => {
+		throw Error("interrupted");
+	};
+	await assert.rejects(check, /interrupted/);
+	api.remove = remove;
+	await check();
+	assert.deepEqual(events, ["post", "post", "delete 1"]);
+	assert.equal(comments.length, 1);
+});
+test("reject unsupported success policies", () => {
+	assert.throws(
+		() => config({ "comment-on-success": "sometimes" }),
+		/comment-on-success/,
+	);
+});
+
+test("ignore a copied success marker from a different author", async () => {
+	const { check, pr, comments, events } = fixture();
+	pr.title = "docs: update examples";
+	await check();
+	const copy = comments[0];
+	assert.ok(copy);
+	copy.user = { login: "alice", type: "User" };
+	await check();
+	assert.deepEqual(events, ["post", "post"]);
+	pr.title = "incorrect";
+	await check();
+	assert.equal(comments[0], copy);
+	assert.deepEqual(events, ["post", "post", "post", "delete 2"]);
+});
+test("failed success post leaves the warning available for recovery", async () => {
+	const { api, pr, events, comments } = fixture();
+	const check = () => run(api, config({ "comment-on-success": "on-recovery" }));
+	await check();
+	pr.title = "docs: update guide";
+	const post = api.post;
+	api.post = async () => {
+		throw Error("offline");
+	};
+	await assert.rejects(check, /offline/);
+	assert.deepEqual(events, ["post"]);
+	api.post = post;
+	await check();
+	assert.deepEqual(events, ["post", "post", "delete 1"]);
+	assert.match(comments[0]?.body ?? "", /validation passed/);
 });
