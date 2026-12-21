@@ -10,9 +10,8 @@ never changes the title.
 
 ## Set up
 
-Save this workflow as `.github/workflows/pr-title.yml`. Replace `FULL_COMMIT_SHA`
-with a reviewed 40-character commit SHA containing the built action. The job
-needs no checkout, dependency installation, or build.
+Save this workflow as `.github/workflows/pr-title.yml`. The job needs no
+checkout, dependency installation, or build.
 
 ```yaml
 name: PR title
@@ -32,13 +31,12 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      - uses: tafuru/pr-title-lint@FULL_COMMIT_SHA
+      - uses: tafuru/pr-title-lint@v1.0.0
         with:
           comment: 'false'
 ```
 
-Once a [release](https://github.com/tafuru/pr-title-lint/releases) is available,
-we recommend using its full tag (for example, `@v1.0.0`) in place of the SHA.
+We recommend a full version tag such as [`v1.0.0`](https://github.com/tafuru/pr-title-lint/releases/tag/v1.0.0).
 Use a major tag such as `@v1` to follow compatible releases automatically
 unless a workflow lockfile pins the action. See the [release policy](docs/releases.md).
 
@@ -126,8 +124,7 @@ Use Node.js 24. Run `npm ci --ignore-scripts` and `npm run check` to type-check,
 lint, rebuild, and test. Commit the generated `dist/` files with source changes.
 The packaged action tests use a local HTTP server.
 
-When changing action versions in `.github/workflows/ci.yml`, run
-[`gh actions-lock`](https://github.com/github/gh-actions-lock) with
-`gh actions-lock .github/workflows/ci.yml`. Review the resolved commits and
-commit `.github/workflows/actions.lock` with the workflow. The PR title
-workflow pins this action directly by commit SHA.
+After changing action versions in either workflow, run
+[`gh actions-lock`](https://github.com/github/gh-actions-lock) from the repository
+root. Review the resolved commits and commit `.github/workflows/actions.lock`
+with the workflow.
