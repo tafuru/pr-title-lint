@@ -13,6 +13,8 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
-      pull-requests: write
+      pull-requests: read
     steps:
-      - uses: tafuru/pr-title-lint@8d891f92a4c912e94791495ee6f6811fb236eb47
+      - uses: tafuru/pr-title-lint@679f4ed712e04751b81c4be983faf11b900a66f0
+        with:
+          comment: 'false'
