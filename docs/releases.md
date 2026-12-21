@@ -14,6 +14,11 @@ Publishing `v2.0.0` creates `v2` and leaves `v1` on the latest stable 1.x releas
 
 ## Publish a stable version
 
+Allow only one publisher at a time per major line, including retries.
+Keep exclusive access from before publication through the major tag update
+and final verification. This prevents an older release from overwriting a
+newer one.
+
 1. Choose a new `vMAJOR.MINOR.PATCH` version. Bump the patch for compatible
    fixes, the minor for compatible features, and the major for breaking changes.
    Treat changes that make previously valid titles fail under the default
@@ -35,9 +40,15 @@ Publishing `v2.0.0` creates `v2` and leaves `v1` on the latest stable 1.x releas
    unexpectedly, stop and reconcile the releases. Otherwise, create or
    advance only the matching major tag to the verified commit.
 5. Verify that both remote tags resolve to the selected commit. For a new
-   major version, also confirm that the previous major tag is unchanged.
-   If updating the major tag fails, check the remote state and retry only
-   that step.
+   major version, confirm that this publication did not move the previous
+   major tag.
+
+If a major tag update fails, leave the published release intact. Before
+each retry, regain exclusive access to that major line if needed. Check
+the remote tag and the highest stable version in that line again. Stop if
+a newer stable version exists. If the tag already points to the intended
+commit, skip the update. Otherwise, repeat the tag checks and update in
+step 4, then verify the result as in step 5.
 
 ## Use a release in this repository
 
