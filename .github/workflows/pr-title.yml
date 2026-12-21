@@ -2,16 +2,12 @@ name: PR title
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
-  pull_request_target:
-    types: [opened, edited, reopened, synchronize]
 
 permissions: {}
 
 jobs:
   validate:
-    # Only the read-only run should publish the required check name.
-    name: ${{ github.event_name == 'pull_request' && 'Validate PR title' || 'Skip title validation' }}
-    if: github.event_name == 'pull_request'
+    name: Validate PR title
     concurrency:
       group: pr-title-validate-${{ github.event.pull_request.number }}
       cancel-in-progress: false
@@ -19,18 +15,6 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      - uses: tafuru/pr-title-lint@bf5f271d86827088a7f33b46cc3b69d2c89bc23b
+      - uses: tafuru/pr-title-lint@679f4ed712e04751b81c4be983faf11b900a66f0
         with:
           comment: 'false'
-
-  feedback:
-    name: Explain PR title violations
-    if: github.event_name == 'pull_request_target'
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-    concurrency:
-      group: pr-title-feedback-${{ github.event.pull_request.number }}
-      cancel-in-progress: false
-    steps:
-      - uses: tafuru/pr-title-lint@bf5f271d86827088a7f33b46cc3b69d2c89bc23b

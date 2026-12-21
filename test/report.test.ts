@@ -3,6 +3,10 @@ import test from "node:test";
 import { run } from "../src/report.ts";
 import { config } from "../src/title.ts";
 
+function commentConfig(inputs: Record<string, string>) {
+	return config({ comment: "true", ...inputs });
+}
+
 function fixture(inputs: Record<string, string> = {}) {
 	const comments: {
 		id: number;
@@ -35,7 +39,13 @@ function fixture(inputs: Record<string, string> = {}) {
 			);
 		},
 	};
-	return { comments, events, pr, api, check: () => run(api, config(inputs)) };
+	return {
+		comments,
+		events,
+		pr,
+		api,
+		check: async () => (await run(api, commentConfig(inputs))).errors,
+	};
 }
 test("with never, replace changed warnings and clear them on success", async () => {
 	const { comments, events, pr, check } = fixture({
@@ -81,10 +91,12 @@ test("ignored author succeeds and disabled commenting never lists comments", asy
 		throw Error("unexpected request");
 	};
 	assert.deepEqual(
-		await run(api, config({ "ignored-authors": "bob\nalice" })),
+		(await run(api, commentConfig({ "ignored-authors": "bob\nalice" }))).errors,
 		[],
 	);
-	assert.ok((await run(api, config({ comment: "false" }))).length);
+	assert.ok(
+		(await run(api, commentConfig({ comment: "false" }))).errors.length,
+	);
 	assert.deepEqual(events, []);
 });
 test("recheck current title before publishing and never quote untrusted input", async () => {
@@ -136,7 +148,10 @@ for (const back of [true, false])
 	});
 test("offer examples that satisfy the active rules or show syntax only", async () => {
 	const { comments, api } = fixture();
-	await run(api, config({ "max-length": "20", "forbidden-patterns": "^add" }));
+	await run(
+		api,
+		commentConfig({ "max-length": "20", "forbidden-patterns": "^add" }),
+	);
 	assert.ok(comments[0]);
 	const examples = comments[0].body.split("~~~text\n")[1]?.split("\n~~~")[0];
 	assert.ok(examples);
@@ -144,7 +159,7 @@ test("offer examples that satisfy the active rules or show syntax only", async (
 		assert.ok(line.length <= 20);
 		assert.doesNotMatch(line, /: add/);
 	}
-	await run(api, config({ "max-length": "1" }));
+	await run(api, commentConfig({ "max-length": "1" }));
 	assert.doesNotMatch(comments[0].body, /~~~text/);
 	assert.match(comments[0].body, /Format:/);
 });
@@ -152,11 +167,11 @@ test("offer examples that satisfy the active rules or show syntax only", async (
 test("use a short allowed type and scope for tight limits", async () => {
 	const { comments, api, pr } = fixture();
 	pr.title = "fix: Retry";
-	await run(api, config({ "max-length": "10" }));
+	await run(api, commentConfig({ "max-length": "10" }));
 	assert.match(comments[0]?.body ?? "", /fix: retry/);
 	await run(
 		api,
-		config({
+		commentConfig({
 			"max-length": "13",
 			"require-scope": "true",
 			scopes: "backend\nx",
@@ -165,7 +180,7 @@ test("use a short allowed type and scope for tight limits", async () => {
 	assert.match(comments[0]?.body ?? "", /fix\(x\): retry/);
 });
 
-test("keep the original success comment on every passing edit by default", async () => {
+test("keep the original success comment across passing edits when enabled", async () => {
 	const { check, pr, comments, events } = fixture();
 	pr.title = "fix: handle @alice";
 	assert.deepEqual(await check(), []);
@@ -191,7 +206,8 @@ test("keep the original success comment on every passing edit by default", async
 
 test("on-recovery waits for a managed warning and retains the success", async () => {
 	const { api, pr, events, comments } = fixture();
-	const check = () => run(api, config({ "comment-on-success": "on-recovery" }));
+	const check = () =>
+		run(api, commentConfig({ "comment-on-success": "on-recovery" }));
 	pr.title = "fix: add tests";
 	await check();
 	assert.deepEqual(events, []);
@@ -203,14 +219,18 @@ test("on-recovery waits for a managed warning and retains the success", async ()
 	await check();
 	assert.deepEqual(events, ["post", "post", "delete 1"]);
 	assert.match(comments[0]?.body ?? "", /validation passed/);
-	await run(api, config({ comment: "false", "comment-on-success": "never" }));
+	await run(
+		api,
+		commentConfig({ comment: "false", "comment-on-success": "never" }),
+	);
 	assert.equal(events.length, 3);
-	await run(api, config({ "comment-on-success": "never" }));
+	await run(api, commentConfig({ "comment-on-success": "never" }));
 	assert.deepEqual(events.slice(3), ["delete 2"]);
 });
 test("recovery retries cleanup without reposting success", async () => {
 	const { api, pr, events, comments } = fixture();
-	const check = () => run(api, config({ "comment-on-success": "on-recovery" }));
+	const check = () =>
+		run(api, commentConfig({ "comment-on-success": "on-recovery" }));
 	await check();
 	pr.title = "feat: add support";
 	const remove = api.remove;
@@ -225,7 +245,7 @@ test("recovery retries cleanup without reposting success", async () => {
 });
 test("reject unsupported success policies", () => {
 	assert.throws(
-		() => config({ "comment-on-success": "sometimes" }),
+		() => commentConfig({ "comment-on-success": "sometimes" }),
 		/comment-on-success/,
 	);
 });
@@ -246,7 +266,8 @@ test("ignore a copied success marker from a different author", async () => {
 });
 test("failed success post leaves the warning available for recovery", async () => {
 	const { api, pr, events, comments } = fixture();
-	const check = () => run(api, config({ "comment-on-success": "on-recovery" }));
+	const check = () =>
+		run(api, commentConfig({ "comment-on-success": "on-recovery" }));
 	await check();
 	pr.title = "docs: update guide";
 	const post = api.post;
@@ -259,4 +280,26 @@ test("failed success post leaves the warning available for recovery", async () =
 	await check();
 	assert.deepEqual(events, ["post", "post", "delete 1"]);
 	assert.match(comments[0]?.body ?? "", /validation passed/);
+});
+
+test("default validation never accesses comments, even with a success policy", async () => {
+	const { api, pr, events } = fixture();
+	api.comments = async () => {
+		throw Error("unexpected comment access");
+	};
+	for (const rules of [
+		config({}),
+		config({ "comment-on-success": "always" }),
+	]) {
+		pr.title = "fix: add tests";
+		const pass = await run(api, rules);
+		assert.deepEqual(pass.errors, []);
+		assert.match(pass.summary, /validation passed/);
+		pr.title = "fix: Bad";
+		const fail = await run(api, rules);
+		assert.ok(fail.errors.length);
+		assert.match(fail.summary, /lowercase/);
+		assert.match(fail.summary, /Examples/);
+	}
+	assert.deepEqual(events, []);
 });

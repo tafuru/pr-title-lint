@@ -1,35 +1,30 @@
 # PR Title Lint
 
-Check pull request titles against Conventional Commits. By default, the action
-posts a success comment when the title passes. An invalid title fails the check
-and gets a comment explaining how to fix it. The action never changes the title.
+Check pull request titles against Conventional Commits in one job. The action
+reports the result in the job summary. PR comments are off by default.
+Invalid titles fail the check with reasons and suggested fixes. The action
+never changes the title.
 
 - `fix(api): retry timed-out requests`
 - `feat!: remove legacy flags`
 
 ## Set up
 
-The first release is pending. Replace `FULL_COMMIT_SHA` in both steps with the
-same reviewed 40-character commit SHA containing the built action.
-
-Save this workflow as `.github/workflows/pr-title.yml`. It needs no checkout,
-dependency installation, or build.
+Save this workflow as `.github/workflows/pr-title.yml`. Replace `FULL_COMMIT_SHA`
+with a reviewed 40-character commit SHA containing the built action. The job
+needs no checkout, dependency installation, or build.
 
 ```yaml
 name: PR title
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
-  pull_request_target:
-    types: [opened, edited, reopened, synchronize]
 
 permissions: {}
 
 jobs:
   validate:
-    # Only the read-only run should publish the required check name.
-    name: ${{ github.event_name == 'pull_request' && 'Validate PR title' || 'Skip title validation' }}
-    if: github.event_name == 'pull_request'
+    name: Validate PR title
     concurrency:
       group: pr-title-validate-${{ github.event.pull_request.number }}
       cancel-in-progress: false
@@ -40,30 +35,34 @@ jobs:
       - uses: tafuru/pr-title-lint@FULL_COMMIT_SHA
         with:
           comment: 'false'
-
-  feedback:
-    name: Explain PR title violations
-    if: github.event_name == 'pull_request_target'
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-    concurrency:
-      group: pr-title-feedback-${{ github.event.pull_request.number }}
-      cancel-in-progress: false
-    steps:
-      - uses: tafuru/pr-title-lint@FULL_COMMIT_SHA
 ```
 
-Each event starts a separate run. Only the read-only `pull_request` job publishes
-**Validate PR title**. The `pull_request_target` job manages comments using the
-trusted workflow on the default branch, including for fork PRs. Never run PR
-code in [that privileged context](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
+When upgrading from the two-job setup, replace the entire workflow. Remove the
+`pull_request_target` trigger and the separate feedback job. This version only
+accepts `pull_request` events. If you previously relied on automatic comments,
+the new default leaves existing comments untouched.
 
 After the first run, require **Validate PR title** in the target branch ruleset.
 GitHub evaluates [required checks](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/troubleshooting-required-status-checks)
 on commits. A title edit can take time to trigger a new result on the same commit.
-For read-only operation, remove the `pull_request_target` trigger and the
-`feedback` job.
+
+## Optional PR comments
+
+The default job needs only read access and never lists, posts, edits, or
+deletes comments. For a repository where you trust everyone who can push
+branches, you can opt in by setting `comment: 'true'` and granting
+`pull-requests: write` to the validation job only. Use the built-in token.
+
+A [pull request can change its own workflow](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
+A contributor who can push to the repository can change what runs with that
+token. Pinning the action does not prevent workflow edits. Keep the read-only
+setup if this risk is unacceptable. Do not check out or run PR code in a job
+with write access.
+
+Fork and Dependabot PRs often receive a read-only token. If GitHub denies
+comment access, the action checks the latest title again without comments.
+The job summary shows the result and notes that existing comments may be stale.
+No extra token or event policy is needed.
 
 ## Rules and inputs
 
@@ -72,7 +71,7 @@ Use one ASCII space after the colon, single spaces between words, and no outer
 whitespace. Prefer a short imperative phrase in English. The action checks the
 initial character, leaving grammar and meaning to reviewers.
 
-Set the same validation inputs on both steps. Lists use one entry per line.
+Configure inputs under `with` on the action step. Lists use one entry per line.
 
 | Input | Default | Behavior |
 | --- | --- | --- |
@@ -84,8 +83,8 @@ Set the same validation inputs on both steps. Lists use one entry per line.
 | `max-length` | `72` | Limit the whole title in Unicode code points. Use a positive integer. |
 | `forbidden-patterns` | None | Reject additional matches in the description using [RE2 syntax](https://github.com/google/re2/wiki/Syntax), one pattern per line. Spaces in each pattern are significant. |
 | `ignored-authors` | None | Skip exact author logins, including bots such as `dependabot[bot]`. |
-| `comment` | `true` | Set to `false` to leave all comments untouched, regardless of `comment-on-success`. |
-| `comment-on-success` | `always` | Choose `always`, `on-recovery`, or `never` for the feedback job. |
+| `comment` | `false` | Set to `true` to manage PR comments. |
+| `comment-on-success` | `always` | Only applies when comments are enabled. |
 | `github-token` | `github.token` | Use the built-in token for comment ownership and cleanup. |
 
 Descriptions cannot start with emoji or task markers such as `WIP`, `[Draft]`,
@@ -94,14 +93,13 @@ body. A PR number appended during squash merge falls outside the title limit.
 
 ## Success comments
 
-Set `comment-on-success` in the feedback step to control when the action posts
-a success comment.
+When `comment` is enabled, set `comment-on-success` to control success messages.
 
 | Value | When the title passes |
 | --- | --- |
 | `always` (default) | Post a success comment even if the first title passes. |
 | `on-recovery` | Post a success comment only when replacing an existing warning from this action. |
-| `never` | Remove any managed comment and stay silent. Use this to keep the previous behavior. |
+| `never` | Remove any managed comment and stay silent. Use this for warnings only. |
 
 If the title still passes after an edit or push, the action keeps the existing
 success comment unchanged in both `always` and `on-recovery` modes. If the
@@ -113,8 +111,9 @@ The action posts a replacement before deleting the previous comment. It only
 manages comments marked by this action and posted by `github-actions[bot]`.
 Use the built-in token for comments. If a new post returns another identity,
 the action attempts to remove that post and fails. Custom tokens are supported
-only with `comment: false`. Invalid settings and API errors fail the step.
-Repository policies can restrict writes for forks or Dependabot.
+only with `comment: false`. The fallback applies only to recognized comment
+permission errors. Invalid settings, failed PR reads, rate limits, and other
+API errors fail the step.
 
 ## Development
 

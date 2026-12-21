@@ -22,7 +22,7 @@ function shortest(values: string[]) {
 		value.length < best.length ? value : best,
 	);
 }
-function warning(title: string, errors: string[], rules: Rules) {
+function warning(errors: string[], rules: Rules) {
 	const compactType = shortest(rules.types);
 	const preferredType = rules.types.includes("fix") ? "fix" : compactType;
 	const scope = `(${rules.scopes.length ? shortest(rules.scopes) : "api"})`;
@@ -42,9 +42,7 @@ function warning(title: string, errors: string[], rules: Rules) {
 		if (!validate(candidate, rules).length) examples.push(candidate);
 		if (examples.length === 2) break;
 	}
-	const hash = createHash("sha256").update(title).digest("hex");
 	return [
-		`<!-- pr-title-lint:v1:${hash} -->`,
 		"### Please revise the PR title",
 		"",
 		...errors.map((x) => `- ${x}`),
@@ -62,14 +60,26 @@ export function isActionsBot(c: Comment) {
 	return c.user?.type === "Bot" && c.user.login === "github-actions[bot]";
 }
 const successMarker = "<!-- pr-title-lint:v1:success -->\n";
-const successBody =
-	successMarker +
+const successSummary =
 	"### ✅ PR title validation passed\n\nThe title follows the configured rules.";
+
+function result(title: string, rules: Rules) {
+	const errors = validate(title, rules);
+	return {
+		errors,
+		summary: errors.length ? warning(errors, rules) : successSummary,
+	};
+}
 
 export async function run(api: Client, rules: Rules) {
 	const initial = await api.current();
-	if (rules.ignored.includes(initial.user.login)) return [];
-	if (!rules.comment) return validate(initial.title, rules);
+	if (rules.ignored.includes(initial.user.login))
+		return {
+			errors: [],
+			summary:
+				"### PR title validation skipped\n\nThe author is on the ignore list.",
+		};
+	if (!rules.comment) return result(initial.title, rules);
 
 	// Collect all pages before deleting anything so page offsets stay stable.
 	const owned = await api.comments(
@@ -79,19 +89,21 @@ export async function run(api: Client, rules: Rules) {
 				/^<!-- pr-title-lint:v1:[a-f0-9]{64} -->\n/.test(c.body)),
 	);
 	const { title } = await api.current();
-	const errors = validate(title, rules);
+	const { errors, summary } = result(title, rules);
 	const latest = owned.at(-1);
 	let body: string | undefined;
 	if (errors.length) {
-		body = warning(title, errors, rules);
+		const hash = createHash("sha256").update(title).digest("hex");
+		body = `<!-- pr-title-lint:v1:${hash} -->\n${summary}`;
 	} else if (rules.commentOnSuccess !== "never") {
 		// A passing edit keeps the same comment, even if its wording has changed.
 		if (latest?.body.startsWith(successMarker)) body = latest.body;
-		else if (latest || rules.commentOnSuccess === "always") body = successBody;
+		else if (latest || rules.commentOnSuccess === "always")
+			body = successMarker + summary;
 	}
 	const keep = latest?.body === body ? latest : undefined;
 	if (body && !keep) await api.post(body);
 	for (const comment of owned)
 		if (comment !== keep) await api.remove(comment.id);
-	return errors;
+	return { errors, summary };
 }
