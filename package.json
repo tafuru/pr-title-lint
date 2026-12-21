@@ -1,0 +1,20 @@
+{
+  "name": "pr-title-lint",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=cjs --outfile=dist/index.cjs --legal-comments=linked && cp node_modules/re2js/LICENSE dist/re2js.LICENSE",
+    "test": "node --test test/*.test.ts",
+    "check": "tsc && biome check src test && npm test",
+    "pretest": "npm run build"
+  },
+  "dependencies": {
+    "re2js": "^2.11.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

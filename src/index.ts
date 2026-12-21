@@ -1,0 +1,47 @@
+import { readFileSync } from "node:fs";
+
+import { github } from "./github.ts";
+import { run } from "./report.ts";
+import { config } from "./title.ts";
+
+async function main() {
+	const env = process.env;
+	if (
+		!["pull_request", "pull_request_target"].includes(
+			env.GITHUB_EVENT_NAME ?? "",
+		)
+	)
+		throw Error("Expected a pull_request or pull_request_target event.");
+	const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH ?? "", "utf8"));
+	const inputs = [
+		"types",
+		"scopes",
+		"require-scope",
+		"description-case",
+		"max-length",
+		"allow-trailing-period",
+		"forbidden-patterns",
+		"ignored-authors",
+		"comment",
+	];
+	const rules = config(
+		Object.fromEntries(
+			inputs.map((key) => [key, env[`INPUT_${key.toUpperCase()}`]]),
+		),
+	);
+	const api = github(
+		env.GITHUB_API_URL ?? "https://api.github.com",
+		env.GITHUB_REPOSITORY ?? "",
+		event.number,
+		env["INPUT_GITHUB-TOKEN"] ?? "",
+	);
+	const errors = await run(api, rules);
+	if (errors.length) throw Error(errors.join("\n"));
+}
+main().catch((error) => {
+	const message =
+		error instanceof Error ? error.message : "PR title check failed.";
+	for (const line of message.split(/\r?\n/))
+		console.error(`PR title lint: ${line}`);
+	process.exitCode = 1;
+});
