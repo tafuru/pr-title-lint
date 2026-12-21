@@ -1,0 +1,20 @@
+name: PR title
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  validate:
+    name: Validate PR title
+    concurrency:
+      group: pr-title-validate-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - uses: tafuru/pr-title-lint@bf5f271d86827088a7f33b46cc3b69d2c89bc23b
+        with:
+          comment: 'false'
