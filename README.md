@@ -12,20 +12,24 @@ check. The action never changes the title.
 The first release is pending. Replace `FULL_COMMIT_SHA` in both steps with the
 same reviewed 40-character commit SHA containing the built action.
 
-Save the read-only check as `.github/workflows/pr-title.yml`. Neither workflow
-needs to check out code, install dependencies, or build the action.
+Save this workflow as `.github/workflows/pr-title.yml`. It needs no checkout,
+dependency installation, or build.
 
 ```yaml
 name: PR title
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
 
 permissions: {}
 
 jobs:
   validate:
-    name: Validate PR title
+    # Only the read-only run should publish the required check name.
+    name: ${{ github.event_name == 'pull_request' && 'Validate PR title' || 'Skip title validation' }}
+    if: github.event_name == 'pull_request'
     concurrency:
       group: pr-title-validate-${{ github.event.pull_request.number }}
       cancel-in-progress: false
@@ -36,22 +40,10 @@ jobs:
       - uses: tafuru/pr-title-lint@FULL_COMMIT_SHA
         with:
           comment: 'false'
-```
 
-For comments on PRs including forks, save this separate workflow as
-`.github/workflows/pr-title-feedback.yml` on the default branch.
-
-```yaml
-name: PR title feedback
-on:
-  pull_request_target:
-    types: [opened, edited, reopened, synchronize]
-
-permissions: {}
-
-jobs:
   feedback:
     name: Explain PR title violations
+    if: github.event_name == 'pull_request_target'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -62,10 +54,16 @@ jobs:
       - uses: tafuru/pr-title-lint@FULL_COMMIT_SHA
 ```
 
+Each event starts a separate run. Only the read-only `pull_request` job publishes
+**Validate PR title**. The `pull_request_target` job manages comments using the
+trusted workflow on the default branch, including for fork PRs. Never run PR
+code in [that privileged context](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
+
 After the first run, require **Validate PR title** in the target branch ruleset.
 GitHub evaluates [required checks](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/troubleshooting-required-status-checks)
 on commits. A title edit can take time to trigger a new result on the same commit.
-For read-only operation, omit the feedback workflow. Never execute PR code in [the privileged workflow](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
+For read-only operation, remove the `pull_request_target` trigger and the
+`feedback` job.
 
 ## Rules and inputs
 
