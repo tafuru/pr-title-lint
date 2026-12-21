@@ -120,3 +120,9 @@ API errors fail the step.
 Use Node.js 24. Run `npm ci --ignore-scripts` and `npm run check` to type-check,
 lint, rebuild, and test. Commit the generated `dist/` files with source changes.
 The packaged action tests use a local HTTP server.
+
+When changing action versions in `.github/workflows/ci.yml`, run
+[`gh actions-lock`](https://github.com/github/gh-actions-lock) with
+`gh actions-lock .github/workflows/ci.yml`. Review the resolved commits and
+commit `.github/workflows/actions.lock` with the workflow. The PR title
+workflow pins this action directly by commit SHA.
