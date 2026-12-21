@@ -15,6 +15,6 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      - uses: tafuru/pr-title-lint@679f4ed712e04751b81c4be983faf11b900a66f0
+      - uses: tafuru/pr-title-lint@v1.0.0
         with:
           comment: 'false'

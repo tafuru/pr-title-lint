@@ -52,10 +52,9 @@ step 4, then verify the result as in step 5.
 
 ## Use a release in this repository
 
-Recommend full version tags in the [README](../README.md). After the first
-release, replace the SHA placeholder in the example and the direct SHA pin
-in `.github/workflows/pr-title.yml` with the published full version tag.
-Update the README development instructions in the same PR.
+Use the same full version tag in the [README](../README.md) example and
+`.github/workflows/pr-title.yml`. When adopting a new release, update both
+references and the README release link in the same PR.
 
 Run `gh actions-lock .github/workflows/pr-title.yml` and commit the updated
 `.github/workflows/actions.lock` with the workflow. Verify that the locked
