@@ -31,12 +31,12 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      - uses: tafuru/pr-title-lint@v1.0.0
+      - uses: tafuru/pr-title-lint@v1.0.1
         with:
           comment: 'false'
 ```
 
-We recommend a full version tag such as [`v1.0.0`](https://github.com/tafuru/pr-title-lint/releases/tag/v1.0.0).
+We recommend a full version tag such as [`v1.0.1`](https://github.com/tafuru/pr-title-lint/releases/tag/v1.0.1).
 Use a major tag such as `@v1` to follow compatible releases automatically
 unless a workflow lockfile pins the action. See the [release policy](docs/releases.md).
 
